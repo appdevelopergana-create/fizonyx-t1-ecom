@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FF6600">
+    <title>FIZ-ONYX COD Store</title>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        :root { --primary: #FF6600; --bg: #F2F4F8; --text: #1A1A1A; --white: #FFFFFF; --success: #28a745; --danger: #dc3545; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Poppins', sans-serif; margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; overflow-x: hidden; }
+
+        #toast { 
+            visibility: hidden; min-width: 250px; max-width: 90vw; background-color: #222; color: #fff; 
+            text-align: center; border-radius: 50px; padding: 14px 20px; position: fixed; 
+            z-index: 9999; left: 50%; bottom: 100px; transform: translateX(-50%); 
+            font-size: 13px; box-shadow: 0 5px 20px rgba(0,0,0,0.25); 
+        }
+        #toast.show { visibility: visible; animation: fadein 0.4s, fadeout 0.4s 2.6s; }
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 100px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 100px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+
+        #welcome-screen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--white); z-index: 5000; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .wel-logo { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; margin-bottom: 20px; border: 4px solid var(--primary); animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 102, 0, 0.4); } 70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(255, 102, 0, 0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 102, 0, 0); } }
+
+        /* ON-DEMAND AUTH MODAL (SHOP FIRST, LOGIN AT CHECKOUT) */
+        #auth-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); z-index: 6000; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 15px; overflow-y: auto; }
+        .auth-card { width: 100%; max-width: 345px; background: white; padding: 24px; border-radius: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); text-align: center; position: relative; }
+        .close-auth { position: absolute; top: 14px; right: 16px; background: #f2f2f2; border: none; width: 30px; height: 30px; border-radius: 50%; font-weight: bold; cursor: pointer; color: #555; }
+        .inp { width: 100%; padding: 11px 13px; border: 1px solid #e0e0e0; border-radius: 12px; margin-bottom: 10px; background: #fafafa; font-size: 13.5px; font-family: inherit; outline: none; }
+        .inp:focus { border-color: var(--primary); background: #fff; }
+        .btn-main { width: 100%; padding: 13px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 15px; box-shadow: 0 4px 15px rgba(255, 102, 0, 0.25); transition: 0.2s; }
+        .btn-main:active { transform: scale(0.98); }
+        .btn-main:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .fallback-alert { display: none; background: #fff3cd; color: #856404; border: 1px solid #ffeeba; padding: 10px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 14px; text-align: left; line-height: 1.4; }
+        .divider { display: flex; align-items: center; text-align: center; color: #aaa; font-size: 12px; margin: 12px 0; }
+        .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid #eee; }
+        .divider:not(:empty)::before { margin-right: .75em; }
+        .divider:not(:empty)::after { margin-left: .75em; }
+        .google-wrap { display: flex; justify-content: center; margin-top: 4px; min-height: 44px; }
+
+        .navbar { background: var(--primary); padding: 15px; position: sticky; top: 0; z-index: 100; border-radius: 0 0 20px 20px; box-shadow: 0 5px 20px rgba(255, 102, 0, 0.2); }
+        .nav-head { display: flex; justify-content: space-between; align-items: center; color: white; margin-bottom: 15px; }
+        .logo-box { display: flex; align-items: center; gap: 10px; }
+        .head-logo { width: 35px; height: 35px; border-radius: 50%; border: 2px solid white; background: white; object-fit: cover; }
+        .search-inp { width: 100%; padding: 12px 40px 12px 15px; border-radius: 12px; border: none; background: white; color: #333; outline: none; font-weight: 500; box-shadow: 0 4px 10px rgba(0,0,0,0.1); font-family: inherit; }
+        .search-icon { position: absolute; right: 15px; top: 13px; color: #888; }
+
+        .banner-scroll { display: flex; overflow-x: auto; padding: 20px 15px 5px; gap: 15px; scrollbar-width: none; }
+        .banner-scroll::-webkit-scrollbar { display: none; }
+        .banner-card { min-width: 280px; height: 150px; background: linear-gradient(135deg, #1e2024, #232526); border-radius: 20px; position: relative; overflow: hidden; display: flex; align-items: center; padding: 20px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); color: white; cursor: pointer; }
+        .ban-img { position: absolute; right: -10px; bottom: -10px; height: 110%; width: 50%; object-fit: contain; transform: rotate(-8deg); }
+
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; padding: 15px; }
+        @media (min-width: 768px) { .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
+
+        .card { background: white; border-radius: 18px; overflow: hidden; position: relative; border: 1px solid #e5e5e5; box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: transform 0.2s; }
+        .card:active { transform: scale(0.97); }
+        .c-img-box { height: 155px; padding: 10px; display: flex; align-items: center; justify-content: center; background: #fff; }
+        .c-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; }
+        .c-info { padding: 12px; }
+        .c-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #222; }
+        
+        .c-price-box { margin-top: 5px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+        .c-price { color: var(--text); font-weight: 700; font-size: 15px; }
+        .c-mrp { font-size: 11px; text-decoration: line-through; color: #999; }
+        .c-off { font-size: 10px; font-weight: bold; color: var(--success); background: #e6f9ea; padding: 2px 6px; border-radius: 4px; margin-left: auto; }
+
+        .card.sold-out { filter: grayscale(1); opacity: 0.8; pointer-events: none; }
+        .ribbon { position: absolute; top: 10px; left: 10px; background: #333; color: white; font-size: 10px; padding: 4px 10px; font-weight: 700; border-radius: 6px; z-index: 10; }
+        .wish-btn { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; background: white; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; font-size: 14px; color: #ccc; z-index: 10; cursor: pointer; }
+        .wish-btn.active { color: #ff4757; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 12px 0; box-shadow: 0 -5px 25px rgba(0,0,0,0.05); z-index: 900; border-radius: 24px 24px 0 0; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: #bbb; font-size: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .nav-item.active { color: var(--primary); transform: translateY(-2px); }
+        .nav-item i { font-size: 20px; margin-bottom: 4px; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; z-index: 2000; align-items: flex-end; backdrop-filter: blur(4px); }
+        .sheet { background: white; width: 100%; max-width: 500px; margin: 0 auto; max-height: 90vh; border-radius: 30px 30px 0 0; padding: 24px; animation: slideUp 0.3s; box-sizing: border-box; overflow-y: auto; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        
+        .cat-pill { padding: 8px 18px; background: white; border-radius: 30px; border: 1px solid #eee; margin-right: 8px; display: inline-block; cursor: pointer; font-size: 13px; font-weight: 500; color: #666; box-shadow: 0 2px 5px rgba(0,0,0,0.03); }
+        .cat-pill.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 10px rgba(255, 102, 0, 0.3); }
+
+        .cod-badge { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1.5px solid var(--primary); background: #fff7f2; color: var(--primary); border-radius: 12px; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
+        .row-2 { display: flex; gap: 8px; }
+
+        .view { display: none; } .view.active { display: block; }
+    </style>
+</head>
+<body>
+
+    <div id="toast">Message</div>
+
+    <div id="welcome-screen">
+        <img src="" id="wel-logo" class="wel-logo" style="display:none;">
+        <h3 id="wel-text" style="margin-top:10px; color:#333;">FIZ-ONYX Store</h3>
+        <p style="font-size:12px; color:#888; margin:0;">Loading Storefront...</p>
+    </div>
+
+    <!-- ON-DEMAND AUTH MODAL (ONLY OPENS AT CHECKOUT / MY ORDERS) -->
+    <div id="auth-overlay">
+        <div id="login-box" class="auth-card">
+            <button class="close-auth" onclick="closeAuthModal()">✕</button>
+            <h2 style="color:var(--primary); margin:0 0 5px;">Quick Sign In</h2>
+            <p style="color:#888; font-size:12px; margin-bottom:14px;">Sign in once to place & track COD orders</p>
+            
+            <div id="otp-fallback-msg" class="fallback-alert">
+                <i class="fa fa-exclamation-triangle"></i> <b>Email OTP Limit Reached:</b> Please tap <b>Continue with Google</b> below!
+            </div>
+
+            <input type="email" id="l-email" class="inp" placeholder="Email Address">
+            <input type="text" id="l-otp" class="inp" placeholder="Enter 6-digit OTP" maxlength="6" style="display:none;">
+            <button class="btn-main" id="l-btn" onclick="handleLogin()">Get OTP</button>
+
+            <div class="divider">OR</div>
+            <div id="google-btn-login" class="google-wrap"></div>
+
+            <div style="margin-top:14px; font-size:13px; cursor:pointer;" onclick="toggleAuth('reg')">New User? <u style="color:var(--primary); font-weight:600;">Register</u></div>
+        </div>
+
+        <div id="reg-box" class="auth-card" style="display:none;">
+            <button class="close-auth" onclick="closeAuthModal()">✕</button>
+            <h2 style="color:var(--primary); margin:0 0 10px;">Create Account</h2>
+            <input type="text" id="r-name" class="inp" placeholder="Full Name">
+            <input type="tel" id="r-phone" class="inp" placeholder="Phone Number">
+            <input type="text" id="r-addr" class="inp" placeholder="Delivery Address">
+            <input type="email" id="r-email" class="inp" placeholder="Email Address">
+            <input type="text" id="r-otp" class="inp" placeholder="Enter 6-digit OTP" maxlength="6" style="display:none;">
+            <button class="btn-main" id="r-btn" onclick="handleReg()">Send OTP</button>
+
+            <div class="divider">OR INSTANT SIGN UP</div>
+            <div id="google-btn-reg" class="google-wrap"></div>
+
+            <div style="margin-top:12px; font-size:13px; cursor:pointer;" onclick="toggleAuth('login')">Existing User? <u style="color:var(--primary); font-weight:600;">Login</u></div>
+        </div>
+    </div>
+
+    <!-- MAIN OPEN-BROWSE STOREFRONT -->
+    <div id="app-container" style="display:none;">
+        <nav class="navbar">
+            <div class="nav-head">
+                <div class="logo-box">
+                    <img src="" id="shop-logo" class="head-logo" style="display:none;">
+                    <span id="shop-name" style="font-weight:bold; font-size:18px;">FIZ-ONYX Store</span>
+                </div>
+                <i class="fa fa-sync" id="sync-icon" onclick="forceSync()" style="font-size:16px; cursor:pointer; padding:5px;"></i>
+            </div>
+            <div style="position:relative;">
+                <input type="text" class="search-inp" placeholder="Search products..." onkeyup="doSearch(this.value)">
+                <i class="fa fa-search search-icon"></i>
+            </div>
+        </nav>
+
+        <div id="view-home" class="view active">
+            <div class="banner-scroll" id="banner-list"></div>
+            <div style="padding:15px 15px 5px; overflow-x:auto; white-space:nowrap;" id="cat-list"></div>
+            <div class="grid" id="product-grid"></div>
+        </div>
+
+        <div id="view-wish" class="view" style="padding:15px;">
+            <h3>Wishlist ❤️</h3>
+            <div class="grid" id="wish-grid"></div>
+        </div>
+
+        <div id="view-orders" class="view" style="padding:15px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3>My COD Orders 🚚</h3>
+                <button onclick="loadMyOrders(true)" style="border:none; background:#fff; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:600; color:var(--primary); cursor:pointer;">Refresh</button>
+            </div>
+            <div id="order-list">Loading...</div>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="switchView('home', this)"><i class="fa fa-home"></i>Home</div>
+            <div class="nav-item" onclick="switchView('wish', this)"><i class="fa fa-heart"></i>Wishlist</div>
+            <div class="nav-item" onclick="switchView('orders', this)"><i class="fa fa-box"></i>Orders</div>
+            <div class="nav-item" id="nav-auth-btn" onclick="handleAccountNav()"><i class="fa fa-user"></i><span id="nav-auth-txt">Login</span></div>
+        </div>
+    </div>
+
+    <!-- PRODUCT DETAIL SHEET -->
+    <div id="sheet-product" class="modal-overlay" onclick="closeSheet(event, 'sheet-product')">
+        <div class="sheet">
+            <img id="d-img" style="width:100%; height:220px; object-fit:contain; border-radius:12px; margin-bottom:15px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div>
+                    <h3 id="d-title" style="margin:0;"></h3>
+                    <div id="d-cat" style="font-size:12px; color:#888; margin-top:5px;">CAT</div>
+                </div>
+                <div style="text-align:right;">
+                    <h2 id="d-price" style="color:var(--primary); margin:0;"></h2>
+                    <span id="d-mrp" style="font-size:12px; text-decoration:line-through; color:#999;"></span>
+                </div>
+            </div>
+            <p id="d-desc" style="color:#666; font-size:14px; margin:20px 0; line-height:1.6;"></p>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="background:#f5f5f5; padding:6px; border-radius:12px; display:flex; gap:15px; align-items:center;">
+                    <button onclick="updQty(-1)" style="border:none; background:white; width:35px; height:35px; border-radius:8px; font-weight:bold; cursor:pointer;">-</button>
+                    <b id="d-qty">1</b>
+                    <button onclick="updQty(1)" style="border:none; background:white; width:35px; height:35px; border-radius:8px; font-weight:bold; cursor:pointer;">+</button>
+                </div>
+                <button class="btn-main" style="width:55%;" onclick="openCheckout()">Buy Now (COD)</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- PURE COD CHECKOUT SHEET WITH EXTRA DELIVERY VERIFICATION FIELDS -->
+    <div id="sheet-checkout" class="modal-overlay" onclick="closeSheet(event, 'sheet-checkout')">
+        <div class="sheet">
+            <h3 style="margin-top:0;">Cash on Delivery Checkout</h3>
+            <div style="background:#f9f9f9; padding:12px; border-radius:12px; margin-bottom:12px; border:1px solid #eee; font-size:13.5px;">
+                <b id="co-prod"></b> <br> 
+                Qty: <b id="co-qty">1</b> | Cash Payable on Delivery: <b id="co-total" style="color:var(--primary); font-size:16px;"></b>
+            </div>
+
+            <div class="cod-badge">
+                <i class="fa fa-hand-holding-usd" style="font-size:18px;"></i>
+                <div>Cash on Delivery (COD) Only<br><span style="font-size:11px; font-weight:400; color:#555;">Our team will call you to confirm before dispatch</span></div>
+            </div>
+
+            <input id="co-name" class="inp" placeholder="Full Name *">
+            <div class="row-2">
+                <input type="tel" id="co-phone" class="inp" maxlength="10" placeholder="Primary Phone (10 digits) *">
+                <input type="tel" id="co-alt-phone" class="inp" maxlength="10" placeholder="Alternate Phone">
+            </div>
+            <textarea id="co-addr" class="inp" rows="2" placeholder="House No, Street, Village / Area *"></textarea>
+            <div class="row-2">
+                <input id="co-landmark" class="inp" placeholder="Nearby Landmark">
+                <input type="tel" id="co-pincode" class="inp" maxlength="6" placeholder="Pincode (6 digits) *">
+            </div>
+            <input id="co-note" class="inp" placeholder="Delivery Note / Preferred Call Time (Optional)">
+
+            <button class="btn-main" id="btn-confirm" onclick="placeOrder()">Place COD Order</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://fizonyx-api-2.appdevelopergana.workers.dev";
+        const GOOGLE_CLIENT_ID = "236487202459-6ffium16rdlcl86o93ki3oft28ub8mqn.apps.googleusercontent.com";
+
+        let products = [], selected = null, qty = 1, storeSettings = {}, pendingActionAfterLogin = null;
+        let wishlist = JSON.parse(localStorage.getItem("fizCodWish") || "[]");
+
+        function esc(str) {
+            return String(str || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+        }
+
+        function showToast(msg) {
+            const x = document.getElementById("toast");
+            x.innerText = msg;
+            x.className = "show";
+            setTimeout(() => { x.className = x.className.replace("show", ""); }, 3500);
+        }
+
+        function isLoggedIn() {
+            return Boolean(localStorage.getItem("fizCodToken") && localStorage.getItem("fizCodUser"));
+        }
+
+        window.onload = function() {
+            initGoogleAuth();
+            if (localStorage.getItem("fizCodProducts")) {
+                products = JSON.parse(localStorage.getItem("fizCodProducts"));
+                storeSettings = JSON.parse(localStorage.getItem("fizCodSettings") || "{}");
+                applySettings(storeSettings);
+                startApp();
+                checkSync();
+            } else {
+                fetchData(false);
+            }
+        };
+
+        function initGoogleAuth() {
+            if (!GOOGLE_CLIENT_ID) return;
+            if (typeof google === "undefined") {
+                setTimeout(initGoogleAuth, 500);
+                return;
+            }
+            google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                callback: handleGoogleResponse
+            });
+            google.accounts.id.renderButton(
+                document.getElementById("google-btn-login"),
+                { theme: "outline", size: "large", width: 285, text: "continue_with" }
+            );
+            google.accounts.id.renderButton(
+                document.getElementById("google-btn-reg"),
+                { theme: "outline", size: "large", width: 285, text: "signup_with" }
+            );
+        }
+
+        async function handleGoogleResponse(response) {
+            showToast("Verifying Google Account...");
+            const r = await api({ action: "googleLogin", idToken: response.credential });
+            if (r.status === "success") {
+                saveSession(r.token, r.user);
+                onAuthSuccess();
+            } else {
+                showToast(r.msg || "Google Login Failed");
+            }
+        }
+
+        function saveSession(token, user) {
+            localStorage.setItem("fizCodToken", token);
+            localStorage.setItem("fizCodUser", user.email);
+            localStorage.setItem("fizCodName", user.name || "");
+            localStorage.setItem("fizCodPhone", user.phone || "");
+            localStorage.setItem("fizCodAltPhone", user.alt_phone || "");
+            localStorage.setItem("fizCodAddr", user.address || "");
+            localStorage.setItem("fizCodLandmark", user.landmark || "");
+            localStorage.setItem("fizCodPincode", user.pincode || "");
+        }
+
+        function onAuthSuccess() {
+            closeAuthModal();
+            updateNavAuthUI();
+            fillSavedDeliveryDetails();
+            showToast("Signed in successfully!");
+            if (pendingActionAfterLogin === "checkout") {
+                pendingActionAfterLogin = null;
+                openCheckout();
+            } else if (pendingActionAfterLogin === "orders") {
+                pendingActionAfterLogin = null;
+                switchView("orders");
+            }
+        }
+
+        function updateNavAuthUI() {
+            const txt = document.getElementById("nav-auth-txt");
+            const icon = document.querySelector("#nav-auth-btn i");
+            if (isLoggedIn()) {
+                txt.innerText = "Logout";
+                icon.className = "fa fa-sign-out-alt";
+            } else {
+                txt.innerText = "Login";
+                icon.className = "fa fa-user";
+            }
+        }
+
+        function fillSavedDeliveryDetails() {
+            document.getElementById('co-name').value = localStorage.getItem("fizCodName") || "";
+            document.getElementById('co-phone').value = localStorage.getItem("fizCodPhone") || "";
+            document.getElementById('co-alt-phone').value = localStorage.getItem("fizCodAltPhone") || "";
+            document.getElementById('co-addr').value = localStorage.getItem("fizCodAddr") || "";
+            document.getElementById('co-landmark').value = localStorage.getItem("fizCodLandmark") || "";
+            document.getElementById('co-pincode').value = localStorage.getItem("fizCodPincode") || "";
+        }
+
+        async function checkSync() {
+            const r = await api({ action: "checkVersion" });
+            if (r.status === "success" && r.version !== localStorage.getItem("fizCodVersion")) {
+                fetchData(true);
+            }
+        }
+
+        async function forceSync() {
+            const icon = document.getElementById('sync-icon');
+            icon.classList.add('fa-spin');
+            await fetchData(true);
+            icon.classList.remove('fa-spin');
+        }
+
+        async function fetchData(silent) {
+            const [s, p] = await Promise.all([api({ action: "getSettings" }), api({ action: "getProducts" })]);
+            if (s.status === "success" && p.status === "success") {
+                storeSettings = s.data;
+                localStorage.setItem("fizCodSettings", JSON.stringify(s.data));
+                localStorage.setItem("fizCodProducts", JSON.stringify(p.data));
+                localStorage.setItem("fizCodVersion", p.version);
+                products = p.data;
+                applySettings(s.data);
+                if (!silent) startApp();
+                else {
+                    renderBanners();
+                    renderUI();
+                    showToast("Store Synced!");
+                }
+            } else {
+                document.getElementById('welcome-screen').style.display = 'none';
+                document.getElementById('app-container').style.display = 'block';
+            }
+        }
+
+        function startApp() {
+            document.getElementById('welcome-screen').style.display = 'none';
+            document.getElementById('app-container').style.display = 'block';
+            updateNavAuthUI();
+            renderBanners();
+            renderUI();
+            fillSavedDeliveryDetails();
+        }
+
+        function renderBanners() {
+            const proms = products.filter(p => p.promoted === true);
+            let h = "";
+            proms.forEach(p => {
+                h += `<div class="banner-card" onclick="openP('${esc(p.id)}')">
+                    <div style="z-index:2; width:60%;">
+                        <div style="background:var(--primary); padding:3px 8px; border-radius:6px; font-size:10px; font-weight:bold; display:inline-block; margin-bottom:8px;">TOP DEAL</div>
+                        <div style="font-weight:bold; font-size:17px;">${esc(p.name)}</div>
+                        <div style="font-weight:bold; margin-top:8px;">₹${esc(p.price)}</div>
+                    </div>
+                    <img src="${esc(p.img)}" class="ban-img">
+                </div>`;
+            });
+            document.getElementById('banner-list').innerHTML = h || "<div style='padding:15px; color:#aaa; font-size:13px;'>Welcome! Browse products below</div>";
+        }
+
+        function renderUI() {
+            const cats = [...new Set(products.map(x => x.cat))];
+            let ch = `<div class="cat-pill active" onclick="filterCat('All', this)">All</div>`;
+            cats.forEach(c => ch += `<div class="cat-pill" onclick="filterCat('${esc(c)}', this)">${esc(c)}</div>`);
+            document.getElementById('cat-list').innerHTML = ch;
+            renderGrid(products);
+        }
+
+        function renderGrid(list, target = 'product-grid') {
+            let h = "";
+            list.forEach(p => {
+                const sold = p.stock <= 0;
+                const isWish = wishlist.includes(p.id) ? 'active' : '';
+                let disc = "";
+                if (p.mrp > p.price) {
+                    const off = Math.round(((p.mrp - p.price) / p.mrp) * 100);
+                    disc = `<span class="c-off">${off}% OFF</span>`;
+                }
+                h += `<div class="card ${sold ? 'sold-out' : ''}">
+                    ${sold ? '<div class="ribbon">SOLD OUT</div>' : ''}
+                    <div class="wish-btn ${isWish}" onclick="toggleWish('${esc(p.id)}', this)"><i class="fa fa-heart"></i></div>
+                    <div class="c-img-box" onclick="openP('${esc(p.id)}')"><img src="${esc(p.img)}" class="c-img" loading="lazy"></div>
+                    <div class="c-info" onclick="openP('${esc(p.id)}')">
+                        <div class="c-title">${esc(p.name)}</div>
+                        <div class="c-price-box">
+                            <span class="c-price">₹${esc(p.price)}</span>
+                            ${p.mrp > p.price ? `<span class="c-mrp">₹${esc(p.mrp)}</span>` : ''}
+                            ${disc}
+                        </div>
+                    </div>
+                </div>`;
+            });
+            document.getElementById(target).innerHTML = h || "<p style='padding:20px; text-align:center; width:200%; opacity:0.5;'>No products available yet</p>";
+        }
+
+        function applySettings(s) {
+            if (s.Color) document.documentElement.style.setProperty('--primary', s.Color);
+            if (s.ShopName) {
+                document.getElementById('shop-name').innerText = s.ShopName;
+                document.getElementById('wel-text').innerText = s.ShopName;
+                document.title = s.ShopName;
+            }
+            if (s.Logo) {
+                document.getElementById('shop-logo').src = s.Logo;
+                document.getElementById('shop-logo').style.display = 'block';
+                document.getElementById('wel-logo').src = s.Logo;
+                document.getElementById('wel-logo').style.display = 'block';
+            }
+        }
+
+        function toggleWish(id, el) {
+            if (wishlist.includes(id)) wishlist = wishlist.filter(x => x !== id);
+            else wishlist.push(id);
+            localStorage.setItem("fizCodWish", JSON.stringify(wishlist));
+            el.classList.toggle('active');
+            showToast(wishlist.includes(id) ? "Added to Wishlist ❤️" : "Removed from Wishlist");
+            if (document.getElementById('view-wish').classList.contains('active')) switchView('wish');
+        }
+
+        function openP(id) {
+            selected = products.find(x => x.id == id);
+            if (!selected) return;
+            qty = 1;
+            document.getElementById('d-img').src = selected.img;
+            document.getElementById('d-title').innerText = selected.name;
+            document.getElementById('d-cat').innerText = selected.cat;
+            document.getElementById('d-price').innerText = "₹" + selected.price;
+            document.getElementById('d-mrp').innerText = selected.mrp > selected.price ? "₹" + selected.mrp : "";
+            document.getElementById('d-desc').innerText = selected.desc;
+            document.getElementById('d-qty').innerText = "1";
+            document.getElementById('sheet-product').style.display = 'flex';
+        }
+
+        function openCheckout() {
+            if (!selected || selected.stock < qty) {
+                showToast("Insufficient Stock!");
+                return;
+            }
+            if (!isLoggedIn()) {
+                pendingActionAfterLogin = "checkout";
+                document.getElementById('auth-overlay').style.display = 'flex';
+                return;
+            }
+            document.getElementById('sheet-product').style.display = 'none';
+            document.getElementById('sheet-checkout').style.display = 'flex';
+            document.getElementById('co-prod').innerText = selected.name;
+            document.getElementById('co-qty').innerText = qty;
+            document.getElementById('co-total').innerText = "₹" + (selected.price * qty);
+        }
+
+        async function placeOrder() {
+            const name = document.getElementById('co-name').value.trim();
+            const phone = document.getElementById('co-phone').value.trim();
+            const altPhone = document.getElementById('co-alt-phone').value.trim();
+            const addr = document.getElementById('co-addr').value.trim();
+            const landmark = document.getElementById('co-landmark').value.trim();
+            const pincode = document.getElementById('co-pincode').value.trim();
+            const deliveryNote = document.getElementById('co-note').value.trim();
+
+            if (!name || !phone || !addr || !pincode) {
+                showToast("Please fill Name, Phone, Address & Pincode");
+                return;
+            }
+            if (!/^\d{10}$/.test(phone.replace(/\D/g, ""))) {
+                showToast("Enter valid 10-digit Phone Number");
+                return;
+            }
+            if (!/^\d{6}$/.test(pincode)) {
+                showToast("Enter valid 6-digit Pincode");
+                return;
+            }
+
+            const b = document.getElementById('btn-confirm');
+            b.disabled = true;
+            b.innerText = "Placing COD Order...";
+
+            const r = await api({
+                action: "placeOrder",
+                productId: selected.id,
+                qty,
+                name,
+                phone,
+                altPhone,
+                addr,
+                landmark,
+                pincode,
+                deliveryNote
+            });
+
+            b.disabled = false;
+            b.innerText = "Place COD Order";
+
+            if (r.status === "success") {
+                const idx = products.findIndex(p => p.id == selected.id);
+                if (idx > -1) products[idx].stock -= qty;
+                localStorage.setItem("fizCodProducts", JSON.stringify(products));
+                localStorage.setItem("fizCodName", name);
+                localStorage.setItem("fizCodPhone", phone);
+                localStorage.setItem("fizCodAltPhone", altPhone);
+                localStorage.setItem("fizCodAddr", addr);
+                localStorage.setItem("fizCodLandmark", landmark);
+                localStorage.setItem("fizCodPincode", pincode);
+                renderGrid(products);
+                document.getElementById('sheet-checkout').style.display = 'none';
+                document.getElementById('co-note').value = "";
+                showToast(`Order #${r.orderId} Placed! We will call to confirm 📞`);
+                switchView('orders');
+                loadMyOrders(true);
+            } else {
+                showToast(r.msg || "Order failed");
+            }
+        }
+
+        function switchView(v, el) {
+            if (v === 'orders' && !isLoggedIn()) {
+                pendingActionAfterLogin = "orders";
+                document.getElementById('auth-overlay').style.display = 'flex';
+                return;
+            }
+            document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
+            document.getElementById('view-' + v).classList.add('active');
+            if (el) {
+                document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+                el.classList.add('active');
+            }
+            if (v === 'wish') {
+                const w = products.filter(p => wishlist.includes(p.id));
+                renderGrid(w, 'wish-grid');
+            }
+            if (v === 'orders') {
+                loadMyOrders(true);
+            }
+        }
+
+        async function loadMyOrders(force) {
+            if (!isLoggedIn()) return;
+            const listEl = document.getElementById('order-list');
+            const r = await api({ action: "getMyOrders" });
+            if (r.status === "success") {
+                let h = "";
+                r.data.forEach(o => {
+                    const badgeBg = o.status === 'Pending Confirmation' ? '#fff3cd' : (o.status === 'Cancelled' ? '#f8d7da' : '#d4edda');
+                    const badgeCol = o.status === 'Pending Confirmation' ? '#856404' : (o.status === 'Cancelled' ? '#721c24' : '#155724');
+                    h += `<div style="background:white; padding:15px; border-radius:14px; margin-bottom:12px; border:1px solid #eee; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <b>#${esc(o.id)}</b>
+                            <span style="font-size:11px; font-weight:bold; background:${badgeBg}; color:${badgeCol}; padding:4px 8px; border-radius:6px;">${esc(o.status)}</span>
+                        </div>
+                        <div style="margin:6px 0; font-size:14px; font-weight:600;">${esc(o.prod)} (x${esc(o.qty)}) — ₹${esc(o.total)}</div>
+                        <div style="font-size:12px; color:#666;">Payment: <b>Cash on Delivery (COD)</b></div>
+                        <div style="font-size:11px; color:#999; margin-top:4px;">${esc(o.date)}</div>
+                    </div>`;
+                });
+                listEl.innerHTML = h || "<p style='color:#888; text-align:center;'>No Orders Yet</p>";
+            }
+        }
+
+        async function api(d) {
+            const token = localStorage.getItem("fizCodToken") || "";
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + token
+                    },
+                    body: JSON.stringify(d)
+                });
+                const json = await res.json();
+                if (json.status === "unauthorized") {
+                    localStorage.removeItem("fizCodToken");
+                    localStorage.removeItem("fizCodUser");
+                    updateNavAuthUI();
+                }
+                return json;
+            } catch (e) {
+                return { status: "error", msg: "Network error" };
+            }
+        }
+
+        function closeAuthModal() {
+            document.getElementById('auth-overlay').style.display = 'none';
+        }
+
+        function toggleAuth(m) {
+            document.getElementById('login-box').style.display = m === 'login' ? 'block' : 'none';
+            document.getElementById('reg-box').style.display = m === 'reg' ? 'block' : 'none';
+        }
+
+        function handleAccountNav() {
+            if (isLoggedIn()) {
+                if (confirm("Are you sure you want to logout?")) {
+                    localStorage.removeItem("fizCodToken");
+                    localStorage.removeItem("fizCodUser");
+                    updateNavAuthUI();
+                    switchView('home');
+                    showToast("Logged out");
+                }
+            } else {
+                pendingActionAfterLogin = null;
+                document.getElementById('auth-overlay').style.display = 'flex';
+            }
+        }
+
+        async function handleLogin() {
+            const e = document.getElementById('l-email').value.trim();
+            const b = document.getElementById('l-btn');
+            if (b.innerText.includes("Get")) {
+                if (!e) return showToast("Email Required");
+                b.disabled = true;
+                b.innerText = "Sending OTP...";
+                const r = await api({ action: "sendOTP", email: e });
+                b.disabled = false;
+                if (r.status === "success") {
+                    showToast("OTP Sent to Email!");
+                    document.getElementById('l-otp').style.display = "block";
+                    b.innerText = "Verify & Login";
+                } else if (r.status === "fallback") {
+                    document.getElementById('otp-fallback-msg').style.display = "block";
+                    b.innerText = "Get OTP";
+                    showToast("Use Google Sign-In below");
+                } else {
+                    b.innerText = "Get OTP";
+                    showToast(r.msg || "Error sending OTP");
+                }
+            } else {
+                const otp = document.getElementById('l-otp').value.trim();
+                b.disabled = true;
+                const r = await api({ action: "verifyOTP", email: e, otp, isRegister: "false" });
+                b.disabled = false;
+                if (r.status === "success") {
+                    saveSession(r.token, r.user);
+                    onAuthSuccess();
+                } else {
+                    showToast(r.msg || "Invalid OTP");
+                }
+            }
+        }
+
+        async function handleReg() {
+            const n = document.getElementById('r-name').value.trim();
+            const p = document.getElementById('r-phone').value.trim();
+            const a = document.getElementById('r-addr').value.trim();
+            const e = document.getElementById('r-email').value.trim();
+            const b = document.getElementById('r-btn');
+            if (b.innerText.includes("Send")) {
+                if (!n || !p || !a || !e) return showToast("Please fill all details");
+                b.disabled = true;
+                b.innerText = "Sending OTP...";
+                const r = await api({ action: "sendOTP", email: e });
+                b.disabled = false;
+                if (r.status === "success") {
+                    showToast("OTP Sent!");
+                    document.getElementById('r-otp').style.display = "block";
+                    b.innerText = "Complete Registration";
+                } else if (r.status === "fallback") {
+                    toggleAuth('login');
+                    document.getElementById('otp-fallback-msg').style.display = "block";
+                    showToast("OTP quota full. Register instantly with Google!");
+                } else {
+                    b.innerText = "Send OTP";
+                    showToast(r.msg || "Error");
+                }
+            } else {
+                const otp = document.getElementById('r-otp').value.trim();
+                b.disabled = true;
+                const r = await api({ action: "verifyOTP", email: e, otp, isRegister: "true", name: n, phone: p, addr: a });
+                b.disabled = false;
+                if (r.status === "success") {
+                    saveSession(r.token, r.user);
+                    onAuthSuccess();
+                } else {
+                    showToast(r.msg || "Registration failed");
+                }
+            }
+        }
+
+        function updQty(n) {
+            if (qty + n > 0 && selected && qty + n <= selected.stock) {
+                qty += n;
+                document.getElementById('d-qty').innerText = qty;
+            } else if (selected && qty + n > selected.stock) {
+                showToast("Max available stock reached");
+            }
+        }
+
+        function closeSheet(e, id) {
+            if (e.target.id === id) document.getElementById(id).style.display = 'none';
+        }
+
+        function doSearch(v) {
+            const r = products.filter(p => p.name.toLowerCase().includes(v.toLowerCase()));
+            renderGrid(r);
+            document.getElementById('banner-list').style.display = v ? 'none' : 'flex';
+        }
+
+        function filterCat(c, e) {
+            renderGrid(c === "All" ? products : products.filter(p => p.cat === c));
+            document.querySelectorAll('.cat-pill').forEach(x => x.classList.remove('active'));
+            e.classList.add('active');
+        }
+    </script>
+</body>
+</html>
